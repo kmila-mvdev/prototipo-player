@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Ouvir lançamentos</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Lançamentos">
+<meta name="theme-color" content="#101014">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: sóbrio, de cabine de DJ; IDEA: a caixa de discos (crate) que se folheia; PICTURE: o próprio player aberto no release;
+   COLOUR and TYPE: noite #101014, cartão #1b1b22, acento verde-limão #c6f432 (marcar ✓), Archivo; LAYOUT: uma coluna, label > releases */
+:root{--bg:#101014;--card:#1b1b22;--line:#2b2b35;--ink:#f1f0ea;--mute:#9a99a6;--acc:#c6f432;--sp:#1ed760;--sc:#ff5500;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Archivo,system-ui,-apple-system,sans-serif;overflow-x:clip;
+ padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+header{padding:20px 16px 8px;max-width:760px;margin:auto}
+h1{font-size:30px;line-height:1.05;margin:0 0 6px;font-weight:800}
+.sub{color:var(--mute);font-size:14px;margin:0}
+.bar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);
+ padding:10px 16px;border-bottom:1px solid var(--line)}
+.bar>div{max-width:760px;margin:auto;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.seg{display:flex;background:var(--card);border-radius:12px;padding:3px}
+.seg button{border:0;background:none;color:var(--mute);font:700 14px Archivo,sans-serif;padding:9px 12px;border-radius:9px;min-height:40px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+main{max-width:760px;margin:auto;padding:8px 12px 80px}
+.label{margin-top:22px}
+.label h2{font-size:13px;letter-spacing:.02em;color:var(--mute);font-weight:700;margin:0 4px 8px;display:flex;justify-content:space-between}
+.rel{background:var(--card);border:1px solid var(--line);border-radius:16px;margin-bottom:10px;overflow:hidden}
+.rel.done{opacity:.55}
+.head{display:grid;grid-template-columns:1fr auto;gap:10px;padding:14px 14px 12px;align-items:start}
+.art{font-size:19px;font-weight:800;line-height:1.15}
+.ep{font-size:14px;color:var(--mute);margin-top:2px}
+.meta{font-size:12px;color:var(--mute);margin-top:6px}
+.chk{width:44px;height:44px;border-radius:50%;border:2px solid var(--line);background:none;color:var(--mute);font-size:20px}
+.rel.done .chk{background:var(--acc);border-color:var(--acc);color:#111}
+.acts{display:flex;gap:8px;padding:0 14px 14px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border-radius:20px;border:1px solid var(--line);
+ background:none;color:var(--ink);font:700 14px Archivo,sans-serif;text-decoration:none}
+.play{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.play.sp{background:var(--sp);border-color:var(--sp);color:#06200f}
+.play.sc{background:var(--sc);border-color:var(--sc);color:#fff}
+.miss{font-size:13px;color:#ffb38a;padding:0 14px 14px}
+.player{border-top:1px solid var(--line);background:#000}
+.player iframe{display:block;width:100%;border:0}
+.tracks{list-style:none;margin:0;padding:0 14px 12px;font-size:13px;color:var(--mute)}
+.tracks li{display:flex;justify-content:space-between;gap:8px;padding:3px 0;border-top:1px dashed var(--line)}
+.tracks span:last-child{white-space:nowrap}
+details.how{max-width:760px;margin:24px auto 0;padding:0 16px;color:var(--mute);font-size:14px}
+details.how summary{color:var(--ink);font-weight:700;min-height:44px;display:flex;align-items:center}
+.tag{font-size:11px;color:var(--bg);background:var(--mute);border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:2px}
+</style>
+</head>
+<body>
+<header>
+ <h1>Ouvir sem sair da lista</h1>
+ <p class="sub">Protótipo com 3 labels e 8 releases de exemplo. Toque em ▶ para abrir o player embaixo do release.</p>
+</header>
+<div class="bar"><div>
+ <div class="seg" role="group" aria-label="Fonte do player">
+  <button id="s-sp" aria-pressed="true">Spotify</button>
+  <button id="s-sc" aria-pressed="false">SoundCloud</button>
+ </div>
+ <div class="seg" role="group" aria-label="Filtro">
+  <button id="f-all" aria-pressed="true">Todos</button>
+  <button id="f-new" aria-pressed="false">Não ouvidos</button>
+ </div>
+</div></div>
+<main id="list"></main>
+<details class="how">
+ <summary>Como funciona e limites</summary>
+ <p>Os players são os oficiais do Spotify e do SoundCloud. No Spotify, se você estiver logada no navegador (open.spotify.com no Safari), toca a faixa inteira; sem login toca só 30 segundos. No SoundCloud toca o que a label ou o artista subiu, às vezes completo, às vezes só um trecho.</p>
+ <p>Nem tudo existe nos dois lugares, principalmente pré-vendas e EPs menores. Quando não acha, aparece o aviso e fica o botão do Soundeo.</p>
+ <p>Para virar app no iPhone/iPad: no Safari, Compartilhar → Adicionar à Tela de Início. As marcações ✓ desta demo ficam só neste aparelho.</p>
+</details>
+<script>
+{
+const SO='https://soundeo.com/release/';
+const D=[
+ {l:'Anjunadeep',r:[
+  {d:'2026-12-08',a:'Jody Wisternoff, James Grant, Kiskadee, Ren Ocean',e:'Friendly Fire (Ezequiel Arias Remix)',so:'va-friendly-fire-ezequiel-arias-remix-6952309',pre:1,t:[['Friendly Fire (Ezequiel Arias Extended Mix)','7:15']]},
+  {d:'2026-12-04',a:'Dosem',e:'Passion 02',so:'dosem-passion-02-6938324',sp:'album/0hWetTqUdOshBjHsr8WdRl',sc:'anjunadeep/sets/psn02',t:[['Lifegame (Extended Mix)','5:28'],['Imagination (Extended Mix)','5:33'],['Floor Pressure (Extended Mix)','5:33'],['Enerfest (Extended Mix)','6:03'],['Hoursound (Extended Mix)','6:12']]},
+  {d:'2026-12-01',a:'Alex Albrecht',e:'The Sky EP',so:'alex-albrecht-the-sky-ep-6933191',sp:'album/4KuNxyaokf3gVx5GdBNwQe',sc:'anjunabeats/sets/alexthesky',t:[['Mr Proud (Original Mix)','5:14'],['The Sky (Extended Mix)','6:33'],['Be Yours (Original Mix)','5:05'],['Third Time Lucky (Original Mix)','5:34']]},
+  {d:'2026-11-27',a:'Dusky',e:'Bindweed (Limonata Mix)',so:'dusky-bindweed-limonata-mix-6910159',sp:'album/6z0gAeEVapcx4PPs4iyZHO',t:[['Bindweed (Limonata Extended Mix)','4:54']]},
+  {d:'2026-11-24',a:'Anyasa',e:'Vihana EP',so:'anyasa-vihana-ep-6900400',sp:'album/50H9nXXiiUA7oxVxkDGsUM',sc:'anyasa/sets/vihana',t:[['Just A Feeling (Extended Mix)','3:57'],['Orient Express (Extended Mix)','5:36'],['Asman (Extended Mix)','6:07'],['Khayo (Extended Mix)','6:54'],['Prince of Persia (Extended Mix)','4:27']]}]},
+ {l:'Diynamic',r:[
+  {d:'2026-12-04',a:'Mila Journée',e:'Encore EP',so:'mila-journee-zafrir-proxxy-br-encore-ep-6936978',sp:'album/0Jxp9Tq2SkInCHy5QZXWxk',t:[['Encore (Original Mix)','5:18'],['Encore (Instrumental)','5:18'],['Destination (Original Mix)','4:40'],['No Signal (Original Mix)','4:00'],['No Signal (Instrumental)','4:00']]},
+  {d:'2026-11-27',a:'So Good',e:'Run It Up EP',so:'so-good-run-it-up-ep-6945651',sp:'album/06peKAUi5PGM5ToNECnAFs',t:[['Run It Up (Original Mix)','5:00'],['Keep Inside (Original Mix)','5:07'],['Up Up Up (Original Mix)','4:55'],['Keep Inside (Instrumental)','5:07'],['Up Up Up (Instrumental)','4:55']]}]},
+ {l:'All Day I Dream',r:[
+  {d:'2026-11-27',a:'Pippi Ciez, ASKAR',e:'Red & Gold',so:'pippi-ciez-askar-glen-wee-red-gold-6910442',sp:'album/3Rfps6jVfONtJaOxGUPP6z',t:[['Heaters (Original Mix)','4:45'],['Red & Gold (Original Mix)','7:49'],['No Tomorrow (Original Mix)','6:16']]}]}
+];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let st={src:'sp',f:'all',done:{}};
+try{Object.assign(st,JSON.parse(localStorage.getItem('proto-player')||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem('proto-player',JSON.stringify(st))}catch(e){}};
+const fmt=d=>{const[y,m,dd]=d.split('-');return dd+'/'+m};
+const bp=r=>'https://www.beatport.com/search?q='+encodeURIComponent(r.a.split(',')[0]+' '+r.e);
+const embed=(r,src)=>src==='sp'
+ ? `<iframe src="https://open.spotify.com/embed/${esc(r.sp)}?utm_source=generator&theme=0" height="${r.t.length>1?352:152}" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>`
+ : `<iframe src="https://w.soundcloud.com/player/?url=${encodeURIComponent('https://soundcloud.com/'+r.sc)}&color=%23ff5500&auto_play=true&show_comments=false&show_reposts=false&visual=false" height="${r.t.length>1?360:166}" allow="autoplay" loading="lazy"></iframe>`;
+const open=new Set();
+function render(){
+ document.getElementById('list').innerHTML=D.map(g=>{
+  const rs=g.r.filter(r=>st.f==='all'||!st.done[r.so]);
+  if(!rs.length)return '';
+  return `<section class="label"><h2><span>${esc(g.l)}</span><span>${g.r.filter(r=>st.done[r.so]).length}/${g.r.length} ouvidos</span></h2>`+rs.map(r=>{
+   const has=st.src==='sp'?r.sp:r.sc, name=st.src==='sp'?'Spotify':'SoundCloud', id=r.so;
+   return `<article class="rel${st.done[id]?' done':''}" data-id="${esc(id)}">
+    <div class="head"><div><div class="art">${esc(r.a)}</div><div class="ep">${esc(r.e)}</div>
+     <div class="meta">${fmt(r.d)} · ${r.t.length} ${r.t.length>1?'faixas':'faixa'}${r.pre?'<span class="tag">pré-venda</span>':''}</div></div>
+     <button class="chk" data-k="${esc(id)}" aria-label="Marcar como ouvido">✓</button></div>
+    <div class="acts">${has?`<button class="btn play ${st.src}" data-p="${esc(id)}">${open.has(id)?'■ Fechar':'▶ Ouvir no '+name}</button>`:''}
+     <a class="btn" href="${SO+esc(r.so)}.html" target="_blank" rel="noopener">Soundeo</a>
+     <a class="btn" href="${bp(r)}" target="_blank" rel="noopener">Beatport</a></div>
+    ${has?'':`<div class="miss">Não encontrado no ${name}${r.pre?' (ainda em pré-venda)':''}.</div>`}
+    ${has&&open.has(id)?`<div class="player">${embed(r,st.src)}</div>`:''}
+    ${open.has(id)?'':`<ul class="tracks">${r.t.map(t=>`<li><span>${esc(t[0])}</span><span>${esc(t[1])}</span></li>`).join('')}</ul>`}
+   </article>`}).join('')+'</section>'}).join('');
+ for(const[k,v]of[['s-sp',st.src==='sp'],['s-sc',st.src==='sc'],['f-all',st.f==='all'],['f-new',st.f==='new']])document.getElementById(k).setAttribute('aria-pressed',v);
+}
+document.getElementById('list').addEventListener('click',e=>{
+ const p=e.target.closest('[data-p]'),k=e.target.closest('[data-k]');
+ if(p){const id=p.dataset.p;open.has(id)?open.delete(id):(open.clear(),open.add(id));render();
+  const el=document.querySelector(`[data-id="${CSS.escape(id)}"]`);if(el&&open.has(id))el.scrollIntoView({block:'start',behavior:'smooth'});}
+ if(k){const id=k.dataset.k;st.done[id]?delete st.done[id]:st.done[id]=new Date().toISOString().slice(0,10);save();render();}
+});
+const setSrc=s=>{st.src=s;open.clear();save();render()},setF=f=>{st.f=f;save();render()};
+document.getElementById('s-sp').onclick=()=>setSrc('sp');document.getElementById('s-sc').onclick=()=>setSrc('sc');
+document.getElementById('f-all').onclick=()=>setF('all');document.getElementById('f-new').onclick=()=>setF('new');
+render();
+}
+</script>
+</body>
+</html>
