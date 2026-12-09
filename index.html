@@ -38,14 +38,6 @@ main{max-width:760px;margin:auto;padding:8px 12px 80px}
 .art{font-size:19px;font-weight:800;line-height:1.15}
 .ep{font-size:14px;color:var(--mute);margin-top:2px}
 .meta{font-size:12px;color:var(--mute);margin-top:6px}
-.hbtn{display:flex;gap:8px}
-.trash{width:44px;height:44px;border-radius:50%;border:2px solid var(--line);background:none;color:var(--mute);font-size:18px}
-.chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;width:100%}
-.chips button{flex:none;border:1px solid var(--line);background:none;color:var(--mute);font:700 13px Archivo,sans-serif;padding:0 12px;min-height:34px;border-radius:17px}
-.chips button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#111}
-.vsel{min-height:40px;border-radius:20px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:700 14px Archivo,sans-serif;padding:0 10px}
-.vsel.on{border-color:var(--acc);color:var(--acc)}
-.empty{color:var(--mute);text-align:center;padding:40px 16px}
 .chk{width:44px;height:44px;border-radius:50%;border:2px solid var(--line);background:none;color:var(--mute);font-size:20px}
 .rel.done .chk{background:var(--acc);border-color:var(--acc);color:#111}
 .acts{display:flex;gap:8px;padding:0 14px 14px;flex-wrap:wrap}
@@ -74,9 +66,7 @@ details.how summary{color:var(--ink);font-weight:700;min-height:44px;display:fle
  <div class="seg" role="group" aria-label="Filtro">
   <button id="f-all" aria-pressed="true">Todos</button>
   <button id="f-new" aria-pressed="false">Não ouvidos</button>
-  <button id="f-trash" aria-pressed="false">🗑 Lixeira</button>
  </div>
- <div class="chips" id="chips" role="group" aria-label="Vertente"></div>
 </div></div>
 <main id="list"></main>
 <details class="how">
@@ -84,7 +74,6 @@ details.how summary{color:var(--ink);font-weight:700;min-height:44px;display:fle
  <p>O player embutido é o oficial do SoundCloud: toca o que a label ou o artista subiu, às vezes completo, às vezes só um trecho. O Spotify não deixa tocar faixa inteira em página no iPhone (só 30 segundos e pedidos para abrir o app), então o botão Spotify abre direto o app, onde a sua assinatura toca tudo. Para voltar, toque em "◀" no canto superior esquerdo.</p>
  <p>Nem tudo existe nos dois lugares, principalmente pré-vendas e EPs menores. Quando não acha, aparece o aviso e fica o botão do Soundeo.</p>
  <p>Para virar app no iPhone/iPad: no Safari, Compartilhar → Adicionar à Tela de Início. As marcações ✓ desta demo ficam só neste aparelho.</p>
- <p>Vertente: escolha no menu de cada release (ex.: House Full On) e filtre pelos botões do topo. 🗑 joga o release na lixeira e ele some da lista; para trazer de volta, abra "Lixeira" e toque em ↩. Vertentes e lixeira também ficam só neste aparelho.</p>
 </details>
 <script>
 {
@@ -103,56 +92,41 @@ const D=[
   {d:'2026-11-27',a:'Pippi Ciez, ASKAR',e:'Red & Gold',so:'pippi-ciez-askar-glen-wee-red-gold-6910442',sp:'album/3Rfps6jVfONtJaOxGUPP6z',t:[['Heaters (Original Mix)','4:45'],['Red & Gold (Original Mix)','7:49'],['No Tomorrow (Original Mix)','6:16']]}]}
 ];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERT=['House Full On','Afro House','Melodic House','Indie Dance'];
-let st={f:'all',done:{},trash:{},v:{},fv:''};
+let st={f:'all',done:{}};
 try{Object.assign(st,JSON.parse(localStorage.getItem('proto-player')||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem('proto-player',JSON.stringify(st))}catch(e){}};
 const fmt=d=>{const[y,m,dd]=d.split('-');return dd+'/'+m};
 const bp=r=>'https://www.beatport.com/search?q='+encodeURIComponent(r.a.split(',')[0]+' '+r.e);
 const embed=r=>`<iframe src="https://w.soundcloud.com/player/?url=${encodeURIComponent('https://soundcloud.com/'+r.sc)}&color=%23ff5500&auto_play=true&show_comments=false&show_reposts=false&visual=false" height="${r.t.length>1?360:166}" allow="autoplay" loading="lazy"></iframe>`;
 const open=new Set();
-const vis=r=>(st.f==='trash'?st.trash[r.so]:!st.trash[r.so]&&(st.f==='all'||!st.done[r.so]))&&(!st.fv||st.v[r.so]===st.fv);
-const all=()=>D.flatMap(g=>g.r);
 function render(){
  document.getElementById('list').innerHTML=D.map(g=>{
-  const rs=g.r.filter(vis), live=g.r.filter(r=>!st.trash[r.so]);
+  const rs=g.r.filter(r=>st.f==='all'||!st.done[r.so]);
   if(!rs.length)return '';
-  return `<section class="label"><h2><span>${esc(g.l)}</span><span>${live.filter(r=>st.done[r.so]).length}/${live.length} ouvidos</span></h2>`+rs.map(r=>{
+  return `<section class="label"><h2><span>${esc(g.l)}</span><span>${g.r.filter(r=>st.done[r.so]).length}/${g.r.length} ouvidos</span></h2>`+rs.map(r=>{
    const has=r.sc, id=r.so;
    return `<article class="rel${st.done[id]?' done':''}" data-id="${esc(id)}">
     <div class="head"><div><div class="art">${esc(r.a)}</div><div class="ep">${esc(r.e)}</div>
      <div class="meta">${fmt(r.d)} · ${r.t.length} ${r.t.length>1?'faixas':'faixa'}${r.pre?'<span class="tag">pré-venda</span>':''}</div></div>
-     <div class="hbtn">${st.trash[id]?`<button class="trash" data-t="${esc(id)}" aria-label="Tirar da lixeira" title="Tirar da lixeira">↩</button>`:`<button class="trash" data-t="${esc(id)}" aria-label="Jogar na lixeira" title="Jogar na lixeira">🗑</button>`}
-     <button class="chk" data-k="${esc(id)}" aria-label="Marcar como ouvido">✓</button></div></div>
+     <button class="chk" data-k="${esc(id)}" aria-label="Marcar como ouvido">✓</button></div>
     <div class="acts">${has?`<button class="btn play sc" data-p="${esc(id)}">${open.has(id)?'■ Fechar':'▶ Ouvir aqui'}</button>`:''}
      ${r.sp?`<a class="btn play sp" href="https://open.spotify.com/${esc(r.sp)}">Spotify</a>`:''}
      <a class="btn" href="${SO+esc(r.so)}.html" target="_blank" rel="noopener">Soundeo</a>
-     <a class="btn" href="${bp(r)}" target="_blank" rel="noopener">Beatport</a>
-     <select class="vsel${st.v[id]?' on':''}" data-v="${esc(id)}" aria-label="Vertente"><option value="">Vertente…</option>${VERT.map(v=>`<option${st.v[id]===v?' selected':''}>${esc(v)}</option>`).join('')}</select></div>
+     <a class="btn" href="${bp(r)}" target="_blank" rel="noopener">Beatport</a></div>
     ${has&&r.sp?'':`<div class="miss">Não encontrado no ${[has?'':'SoundCloud',r.sp?'':'Spotify'].filter(Boolean).join(' nem no ')}${r.pre?' (ainda em pré-venda)':''}.</div>`}
     ${has&&open.has(id)?`<div class="player">${embed(r)}</div>`:''}
     ${open.has(id)?'':`<ul class="tracks">${r.t.map(t=>`<li><span>${esc(t[0])}</span><span>${esc(t[1])}</span></li>`).join('')}</ul>`}
    </article>`}).join('')+'</section>'}).join('');
- const L=document.getElementById('list');
- if(!L.innerHTML.trim())L.innerHTML=`<p class="empty">${st.f==='trash'?'A lixeira está vazia.':'Nada por aqui com esse filtro.'}</p>`;
- for(const[k,v]of[['f-all',st.f==='all'],['f-new',st.f==='new'],['f-trash',st.f==='trash']])document.getElementById(k).setAttribute('aria-pressed',v);
- const nt=all().filter(r=>st.trash[r.so]).length;document.getElementById('f-trash').textContent='🗑 Lixeira'+(nt?' ('+nt+')':'');
- const cnt=v=>all().filter(r=>!st.trash[r.so]&&st.v[r.so]===v).length;
- document.getElementById('chips').innerHTML=`<button data-fv="" aria-pressed="${!st.fv}">Todas as vertentes</button>`+VERT.map(v=>`<button data-fv="${esc(v)}" aria-pressed="${st.fv===v}">${esc(v)} (${cnt(v)})</button>`).join('');
+ for(const[k,v]of[['f-all',st.f==='all'],['f-new',st.f==='new']])document.getElementById(k).setAttribute('aria-pressed',v);
 }
 document.getElementById('list').addEventListener('click',e=>{
  const p=e.target.closest('[data-p]'),k=e.target.closest('[data-k]');
  if(p){const id=p.dataset.p;open.has(id)?open.delete(id):(open.clear(),open.add(id));render();
   const el=document.querySelector(`[data-id="${CSS.escape(id)}"]`);if(el&&open.has(id))el.scrollIntoView({block:'start',behavior:'smooth'});}
- const t=e.target.closest('[data-t]');
- if(t){const id=t.dataset.t;st.trash[id]?delete st.trash[id]:(st.trash[id]=new Date().toISOString().slice(0,10),open.delete(id));save();render();}
  if(k){const id=k.dataset.k;st.done[id]?delete st.done[id]:st.done[id]=new Date().toISOString().slice(0,10);save();render();}
 });
-document.getElementById('list').addEventListener('change',e=>{const s=e.target.closest('[data-v]');if(!s)return;
- s.value?st.v[s.dataset.v]=s.value:delete st.v[s.dataset.v];save();render();});
-document.getElementById('chips').addEventListener('click',e=>{const b=e.target.closest('[data-fv]');if(b){st.fv=b.dataset.fv;save();render();}});
 const setF=f=>{st.f=f;save();render()};
-document.getElementById('f-all').onclick=()=>setF('all');document.getElementById('f-new').onclick=()=>setF('new');document.getElementById('f-trash').onclick=()=>setF('trash');
+document.getElementById('f-all').onclick=()=>setF('all');document.getElementById('f-new').onclick=()=>setF('new');
 render();
 }
 </script>
